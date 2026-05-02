@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="view-transition" content="same-origin" />
+<title>我的主页</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#FF2442", // 小红书红
+                        "background-light": "#F2F4F7",
+                        "background-dark": "#09090b",
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#18181b",
+                    },
+                    fontFamily: {
+                        display: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        'xl': '0.75rem',
+                        '2xl': '1rem',
+                        '3xl': '1.5rem',
+                    },
+                },
+            },
+        };
+    </script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.4s ease-out forwards;
+        }
+    </style>
+<style>
+    body {
+      min-height: 100dvh;
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 transition-colors duration-300 antialiased selection:bg-primary selection:text-white flex flex-col min-h-screen">
+
+<!-- 顶部导航 (透明) -->
+<div class="fixed top-0 w-full h-12 z-50 flex items-center justify-center px-4 bg-gradient-to-b from-black/50 to-transparent">
+</div>
+
+<main class="flex-1 pb-24 overflow-y-auto hide-scrollbar animate-fade-in-up">
+    <!-- 头部 / 个人信息区域 -->
+    <div class="relative bg-card-light dark:bg-card-dark pt-16 pb-4 px-4 rounded-b-3xl shadow-sm z-10">
+        <!-- 背景渐变 (模拟封面) -->
+        <div class="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-gray-700 to-card-dark opacity-50 z-0 rounded-b-3xl"></div>
+        
+        <div class="relative z-10 flex flex-col gap-4">
+            <div class="flex items-start gap-4">
+                <!-- 头像 -->
+                <div class="relative">
+<img src="pic/0138482c4a9501ae79fab2983b72f844.jpg" alt="头像" class="w-20 h-20 rounded-full border-4 border-card-light dark:border-card-dark object-cover"/>
+<div class="absolute bottom-0 right-0 bg-yellow-400 text-black rounded-full p-0.5 border-2 border-card-light dark:border-card-dark">
+<span class="material-icons-round text-sm">add</span>
+</div>
+</div>
+                
+                <!-- 名称和信息 -->
+                <div class="flex-1 pt-2">
+                    <h1 class="text-xl font-bold text-white mb-1">声景用户</h1>
+                    <div class="text-xs text-gray-400 flex flex-col gap-0.5">
+                        <p>ID: 95279527</p>
+                        <p>IP: 加利福尼亚</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 简介 -->
+            <div class="text-sm text-gray-300">
+                <p>数字游民 🌍 | 界面设计师 🎨</p>
+                <p>分享我的工作空间布置和日常灵感。</p>
+            </div>
+            
+            <!-- 标签/徽章 -->
+            <div class="flex gap-2">
+                <span class="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                    <span class="material-icons-round text-[10px] text-blue-400">male</span> 
+                </span>
+                <span class="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs px-2 py-1 rounded-full">设计</span>
+                <span class="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs px-2 py-1 rounded-full">科技</span>
+            </div>
+
+            <!-- 统计 -->
+            <div class="flex items-center gap-6 mt-2">
+                <div class="text-center">
+                    <span class="block font-bold text-gray-900 dark:text-white">1,024</span>
+                    <span class="text-xs text-gray-500">关注</span>
+                </div>
+                <div class="text-center">
+                    <span class="block font-bold text-gray-900 dark:text-white">8.5k</span>
+                    <span class="text-xs text-gray-500">粉丝</span>
+                </div>
+                <div class="text-center">
+                    <span class="block font-bold text-gray-900 dark:text-white">12.8w</span>
+                    <span class="text-xs text-gray-500">获赞与收藏</span>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="flex gap-2 mt-2">
+                <button class="flex-1 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white py-2 rounded-full text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition">编辑资料</button>
+                <button class="w-10 flex items-center justify-center bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white py-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                    <span class="material-icons-round text-lg">settings</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能卡片滚动 -->
+    <div class="flex gap-2 px-4 py-4 overflow-x-auto hide-scrollbar">
+        <div class="flex-shrink-0 w-28 h-16 bg-card-light dark:bg-card-dark rounded-xl p-3 flex flex-col justify-between shadow-sm">
+            <span class="material-icons-round text-orange-500">shopping_bag</span>
+            <span class="text-xs font-medium">商店</span>
+        </div>
+        <div class="flex-shrink-0 w-28 h-16 bg-card-light dark:bg-card-dark rounded-xl p-3 flex flex-col justify-between shadow-sm">
+            <span class="material-icons-round text-yellow-500">lightbulb</span>
+            <span class="text-xs font-medium">灵感</span>
+        </div>
+        <div class="flex-shrink-0 w-28 h-16 bg-card-light dark:bg-card-dark rounded-xl p-3 flex flex-col justify-between shadow-sm">
+            <span class="material-icons-round text-purple-500">handshake</span>
+            <span class="text-xs font-medium">合作</span>
+        </div>
+        <div class="flex-shrink-0 w-28 h-16 bg-card-light dark:bg-card-dark rounded-xl p-3 flex flex-col justify-between shadow-sm">
+            <span class="material-icons-round text-blue-500">analytics</span>
+            <span class="text-xs font-medium">数据</span>
+        </div>
+    </div>
+
+    <!-- 内容标签页 -->
+    <div class="sticky top-12 z-40 bg-background-light dark:bg-background-dark pt-2 pb-2">
+        <div class="flex justify-around border-b border-gray-200 dark:border-gray-800">
+            <button class="pb-2 px-4 text-sm font-bold text-gray-900 dark:text-white border-b-2 border-primary">笔记</button>
+            <button class="pb-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">收藏</button>
+            <button class="pb-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">赞过</button>
+        </div>
+    </div>
+
+    <!-- 内容网格 -->
+    <div class="px-2 pt-2">
+        <div class="flex flex-row gap-2">
+            <!-- 左列 -->
+            <div class="flex flex-col gap-2 w-1/2">
+                <!-- 草稿箱 -->
+                <div class="bg-card-light dark:bg-card-dark rounded-xl p-4 flex flex-col items-center justify-center gap-2 aspect-square border-2 border-dashed border-gray-700">
+                    <span class="material-icons-round text-3xl text-gray-500">folder_open</span>
+                    <div class="text-center">
+                        <p class="text-sm font-bold text-gray-900 dark:text-white">草稿箱</p>
+                        <p class="text-xs text-gray-500">3 篇笔记待发布</p>
+                    </div>
+                </div>
+
+                <!-- 帖子 1 -->
+                <div class="group bg-card-light dark:bg-card-dark rounded-xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 cursor-pointer">
+                    <div class="relative aspect-[3/4] overflow-hidden">
+<img alt="桌面布置" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" src="../pic/2bfdfc5fc4ee3093648a6c9cd6b8ea52.jpg"/>
+<span class="absolute top-2 left-2 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded font-bold">置顶</span>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-medium leading-snug text-gray-900 dark:text-gray-100 line-clamp-2">
+                            我的声音工作台布置 2026 🖥️
+                        </h3>
+                        <div class="flex items-center justify-between mt-3">
+                            <div class="flex items-center space-x-1 text-gray-400 dark:text-gray-500">
+                                <span class="material-icons-round text-sm">favorite_border</span>
+                                <span class="text-xs">2.4k</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右列 -->
+            <div class="flex flex-col gap-2 w-1/2">
+                <!-- 帖子 2 -->
+                <div class="group bg-card-light dark:bg-card-dark rounded-xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 cursor-pointer">
+                    <div class="relative aspect-square overflow-hidden">
+<img alt="咖啡" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" src="../pic/2f64bd30cfd2a6ec6f8f68d01dace84f.jpg"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-medium leading-snug text-gray-900 dark:text-gray-100 line-clamp-2">
+                            森林漫步采风 ☕
+                        </h3>
+                        <div class="flex items-center justify-between mt-3">
+                            <div class="flex items-center space-x-1 text-gray-400 dark:text-gray-500">
+                                <span class="material-icons-round text-sm">favorite_border</span>
+                                <span class="text-xs">156</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 帖子 3 -->
+                <div class="group bg-card-light dark:bg-card-dark rounded-xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 cursor-pointer">
+                    <div class="relative aspect-[3/4] overflow-hidden">
+<img alt="编程" class="w-full h-full object-cover group-hover:scale-105 transition duration-700" src="../pic/38bb530b680b44b4fca1bc1b31a97785.jpg"/>
+<div class="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded flex items-center">
+<span class="material-icons-round text-[10px] mr-1">play_arrow</span> 视频
+</div>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-medium leading-snug text-gray-900 dark:text-gray-100 line-clamp-2">
+                            城市白噪音 - 录音测试
+                        </h3>
+                        <div class="flex items-center justify-between mt-3">
+                            <div class="flex items-center space-x-1 text-gray-400 dark:text-gray-500">
+                                <span class="material-icons-round text-sm">favorite_border</span>
+                                <span class="text-xs">89k</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<nav class="fixed bottom-0 w-full bg-white/95 dark:bg-card-dark/95 border-t border-gray-200 dark:border-gray-800 backdrop-blur-lg pb-safe pt-2 px-6 pb-6 z-50">
+    <div class="flex justify-between items-center h-12">
+        <button onclick="window.location.href='zhuye.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+            <span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">home</span>
+            <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">首页</span>
+        </button>
+        <button onclick="window.location.href='community.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+            <span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">explore</span>
+            <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">社区</span>
+        </button>
+        <button onclick="toggleUploadModal()" class="flex items-center justify-center w-12 h-9 bg-black rounded-lg shadow-lg shadow-black/30 active:scale-95 transition transform">
+            <span class="material-icons-round text-2xl text-white">add</span>
+        </button>
+        <button onclick="window.location.href='window.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group relative">
+            <span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">chat_bubble_outline</span>
+            <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">视窗</span>
+        </button>
+        <button class="flex flex-col items-center justify-center space-y-1 w-12 group">
+            <span class="material-icons-round text-2xl text-gray-900 dark:text-white transition group-hover:scale-110">person</span>
+            <span class="text-[10px] font-medium text-gray-900 dark:text-white">我的</span>
+        </button>
+    </div>
+</nav>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleUploadModal()" id="uploadModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="uploadModalContent">
+        <div class="flex flex-col p-6 gap-3">
+            <button class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">videocam</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传视频</span>
+            </button>
+            <button class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">image</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传图片</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleUploadModal() {
+        const modal = document.getElementById('uploadModal');
+        const backdrop = document.getElementById('uploadModalBackdrop');
+        const content = document.getElementById('uploadModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            // Small delay to allow display:flex to apply
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+</script>
+</body></html>

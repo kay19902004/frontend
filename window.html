@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="view-transition" content="same-origin" />
+<title>我的视窗控制</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<script src="js/websocket-manager.js"></script>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#FF2442", // 小红书红
+                        "background-light": "#F2F4F7",
+                        "background-dark": "#09090b",
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#18181b",
+                    },
+                    fontFamily: {
+                        display: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        'xl': '0.75rem',
+                        '2xl': '1rem',
+                        '3xl': '1.5rem',
+                    },
+                },
+            },
+        };
+    </script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.4s ease-out forwards;
+        }
+        
+        /* 自定义滑动条样式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        
+        input[type="range"]::-webkit-slider-track {
+            background: #e5e7eb;
+            height: 8px;
+            border-radius: 4px;
+        }
+        
+        .dark input[type="range"]::-webkit-slider-track {
+            background: #374151;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #FF2442;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        
+        input[type="range"]::-moz-range-track {
+            background: #e5e7eb;
+            height: 8px;
+            border-radius: 4px;
+        }
+        
+        .dark input[type="range"]::-moz-range-track {
+            background: #374151;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #FF2442;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.1);
+        }
+    </style>
+<style>
+    body {
+      min-height: 100dvh;
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 transition-colors duration-300 antialiased selection:bg-primary selection:text-white flex flex-col h-screen">
+<div class="fixed top-0 w-full h-12 z-50 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md"></div>
+
+<header class="fixed top-0 w-full z-40 pt-12 pb-2 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm transition-colors duration-300">
+    <div class="flex items-center justify-center px-4 h-12 relative">
+        <h1 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            我的视窗
+            <span id="connectionStatus" class="w-2 h-2 rounded-full bg-red-500 animate-pulse" title="未连接"></span>
+        </h1>
+    </div>
+</header>
+
+<main class="flex-1 pt-28 pb-24 px-4 overflow-y-auto hide-scrollbar animate-fade-in-up">
+    
+    <!-- 顶部: 视窗预览 (汽车模型风格) -->
+    <div class="relative w-full aspect-[9/16] mb-8 flex items-center justify-center">
+        <!-- 背景光晕 -->
+        <div class="absolute inset-0 bg-primary/20 blur-3xl rounded-full opacity-50 scale-75"></div>
+        
+        <!-- "视窗" (图片预览) -->
+        <div class="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl border-4 border-card-light dark:border-card-dark transform transition hover:scale-[1.02] duration-500 group">
+            <img id="videoPlaceholder" src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="当前壁纸" class="w-full h-full object-cover"/>
+            <video id="videoPlayer" class="w-full h-full object-cover hidden" autoplay loop muted playsinline></video>
+            
+            <!-- 窗花装饰层 (新增) -->
+            <div id="activeDecorationLayer" class="absolute inset-0 pointer-events-none hidden z-20">
+                <img id="activeDecorationImage" src="" class="w-full h-full object-contain" alt="窗花装饰"/>
+            </div>
+            
+            <!-- 窗饰装饰层 (新增) -->
+            <div id="activeFrameLayer" class="absolute inset-0 pointer-events-none hidden z-30">
+                <img id="activeFrameImage" src="" class="w-full h-full object-cover" alt="窗饰装饰"/>
+            </div>
+            
+            <div class="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition duration-500 z-10"></div>
+            
+            <!-- 覆盖信息 -->
+            <div class="absolute bottom-4 left-4 text-white z-30">
+                <p class="text-xs font-medium opacity-80">当前视图</p>
+                <p id="videoTitle" class="text-lg font-bold text-shadow-sm">高山湖泊</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 中部: 操作网格 -->
+    <div class="bg-card-light dark:bg-card-dark rounded-3xl p-6 shadow-sm mb-4">
+        <div class="grid grid-cols-3 gap-y-8 gap-x-4">
+            <!-- 番茄钟 -->
+            <button onclick="togglePomodoroModal()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span class="material-icons-round text-2xl">timer</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">番茄钟</span>
+            </button>
+
+            <!-- 声音大小 -->
+            <button onclick="toggleVolumeModal()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span id="volumeIcon" class="material-icons-round text-2xl">volume_up</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">声音大小</span>
+            </button>
+
+            <!-- 锁定视图 -->
+            <button onclick="toggleViewLock()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span id="lockIcon" class="material-icons-round text-2xl">lock_open</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">锁定视图</span>
+            </button>
+            
+            <!-- 窗花 -->
+            <button onclick="toggleDecorationModal()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span class="material-icons-round text-2xl">filter_vintage</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">窗花</span>
+            </button>
+            
+            <!-- 窗饰 -->
+            <button onclick="toggleFrameModal()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span class="material-icons-round text-2xl">window</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">窗饰</span>
+            </button>
+            
+            <!-- 摄像头 -->
+            <button onclick="toggleCameraModal()" class="flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-full bg-background-light dark:bg-gray-800 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors duration-300">
+                    <span id="cameraIcon" class="material-icons-round text-2xl">videocam</span>
+                </div>
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">摄像头</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 底部: 默认视频选择 -->
+    <div class="mb-4">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-3 px-2">快速切换</h3>
+        <div class="grid grid-cols-4 gap-3">
+            <button onclick="playVideo('园林微雨.mp4', true)" class="flex flex-col items-center gap-2 group">
+                <div class="w-full aspect-square rounded-xl overflow-hidden shadow-sm border-2 border-transparent group-hover:border-primary transition-all relative">
+                    <div class="absolute inset-0 bg-green-500/20 flex items-center justify-center">
+                        <span class="material-icons-round text-white text-xl">park</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 group-hover:text-primary transition-colors">园林</span>
+            </button>
+            
+            <button onclick="playVideo('夕阳海边.mp4', true)" class="flex flex-col items-center gap-2 group">
+                <div class="w-full aspect-square rounded-xl overflow-hidden shadow-sm border-2 border-transparent group-hover:border-primary transition-all relative">
+                    <div class="absolute inset-0 bg-orange-500/20 flex items-center justify-center">
+                        <span class="material-icons-round text-white text-xl">wb_twilight</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 group-hover:text-primary transition-colors">夕阳</span>
+            </button>
+            
+            <button onclick="playVideo('意大利的街巷.mp4', true)" class="flex flex-col items-center gap-2 group">
+                <div class="w-full aspect-square rounded-xl overflow-hidden shadow-sm border-2 border-transparent group-hover:border-primary transition-all relative">
+                    <div class="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
+                        <span class="material-icons-round text-white text-xl">location_city</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 group-hover:text-primary transition-colors">街巷</span>
+            </button>
+            
+            <button onclick="playVideo('落日海边.mp4', true)" class="flex flex-col items-center gap-2 group">
+                <div class="w-full aspect-square rounded-xl overflow-hidden shadow-sm border-2 border-transparent group-hover:border-primary transition-all relative">
+                    <div class="absolute inset-0 bg-pink-500/20 flex items-center justify-center">
+                        <span class="material-icons-round text-white text-xl">beach_access</span>
+                    </div>
+                </div>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 group-hover:text-primary transition-colors">落日</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 底部: 状态卡片 -->
+    <div class="grid grid-cols-1 gap-4">
+        <!-- 环境状态 -->
+        <div class="bg-card-light dark:bg-card-dark rounded-3xl p-5 shadow-sm flex flex-col justify-between h-32 relative overflow-hidden group">
+            <div class="relative z-10">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="material-icons-round text-blue-500 text-lg">thermostat</span>
+                    <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">环境</span>
+                </div>
+                <span class="text-3xl font-bold text-gray-900 dark:text-white">24<span class="text-lg text-gray-400">°C</span></span>
+                <p class="text-xs text-gray-400 mt-1">舒适氛围</p>
+            </div>
+            <!-- 装饰图标 -->
+            <span class="material-icons-round text-6xl text-blue-500/10 absolute -right-2 -bottom-2 group-hover:text-blue-500/20 transition">ac_unit</span>
+        </div>
+    </div>
+
+</main>
+
+<nav class="fixed bottom-0 w-full bg-white/95 dark:bg-card-dark/95 border-t border-gray-200 dark:border-gray-800 backdrop-blur-lg pb-safe pt-2 px-6 pb-6 z-50">
+    <div class="flex justify-between items-center h-12">
+        <button onclick="window.location.href='zhuye.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+            <span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">home</span>
+            <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">首页</span>
+        </button>
+        <button onclick="window.location.href='community.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+            <span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">explore</span>
+            <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">社区</span>
+        </button>
+        <button onclick="toggleUploadModal()" class="flex items-center justify-center w-12 h-9 bg-black rounded-lg shadow-lg shadow-black/30 active:scale-95 transition transform">
+            <span class="material-icons-round text-2xl text-white">add</span>
+        </button>
+        <button class="flex flex-col items-center justify-center space-y-1 w-12 group relative">
+            <span class="material-icons-round text-2xl text-gray-900 dark:text-white transition group-hover:scale-110">chat_bubble</span>
+            <span class="text-[10px] font-medium text-gray-900 dark:text-white">视窗</span>
+        </button>
+        <button onclick="window.location.href='profile.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+<span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">person_outline</span>
+<span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">我的</span>
+</button>
+    </div>
+</nav>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleUploadModal()" id="uploadModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="uploadModalContent">
+        <div class="flex flex-col p-6 gap-3">
+            <button class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">videocam</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传视频</span>
+            </button>
+            <button class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">image</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传图片</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Pomodoro Modal -->
+<div id="pomodoroModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="togglePomodoroModal()" id="pomodoroModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-md bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="pomodoroModalContent">
+        <div class="p-6 flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <span class="material-icons-round text-primary">timer</span>
+                番茄钟
+            </h3>
+            
+            <!-- 时间显示 -->
+            <div class="text-center">
+                <div class="text-6xl font-bold text-gray-900 dark:text-white mb-2" id="pomodoroDisplayTime">0:00</div>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mb-2">
+                    <div id="pomodoroProgress" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p class="text-sm text-gray-500" id="pomodoroModeDisplay">工作: <span id="pomodoroWorkDisplay">25</span> 分钟</p>
+            </div>
+            
+            <!-- 设置区域（初始状态） -->
+            <div id="pomodoroSettingArea" class="space-y-4">
+                <!-- 工作时长设置 -->
+                <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                            <span class="material-icons-round text-sm text-primary">work</span>
+                            工作时长
+                        </label>
+                        <span id="pomodoroWorkMinutes" class="text-2xl font-bold text-primary">25</span>
+                        <span class="text-sm text-gray-500">分钟</span>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="pomodoroWorkSlider" 
+                        min="1" 
+                        max="60" 
+                        value="25" 
+                        step="1"
+                        class="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-primary"
+                        oninput="updatePomodoroWorkTime(this.value)"
+                    >
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>1分钟</span>
+                        <span>60分钟</span>
+                    </div>
+                </div>
+                
+                <!-- 休息时长设置 -->
+                <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                            <span class="material-icons-round text-sm text-green-500">coffee</span>
+                            休息时长
+                        </label>
+                        <span id="pomodoroRestMinutes" class="text-2xl font-bold text-green-500">5</span>
+                        <span class="text-sm text-gray-500">分钟</span>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="pomodoroRestSlider" 
+                        min="1" 
+                        max="30" 
+                        value="5" 
+                        step="1"
+                        class="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                        style="accent-color: #16a34a;"
+                        oninput="updatePomodoroRestTime(this.value)"
+                    >
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>1分钟</span>
+                        <span>30分钟</span>
+                    </div>
+                </div>
+                
+                <!-- 总结 -->
+                <div class="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                    <p class="text-sm text-blue-900 dark:text-blue-300">
+                        <span class="font-semibold">每个循环:</span> 
+                        <span id="pomodoroSummary">工作25分钟 + 休息5分钟</span>
+                    </p>
+                </div>
+                
+                <div class="flex gap-3 mt-2">
+                    <button onclick="togglePomodoroModal()" class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600">
+                        取消
+                    </button>
+                    <button onclick="startPomodoro(); togglePomodoroModal();" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-red-600 shadow-sm">
+                        开始
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 控制区域（运行状态） -->
+            <div id="pomodoroControlArea" class="hidden space-y-4">
+                <!-- 当前阶段提示 -->
+                <div id="pomodoroPhaseIndicator" class="p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span id="pomodoroPhaseIcon" class="material-icons-round text-orange-600">work</span>
+                        <p class="text-sm font-semibold text-orange-900 dark:text-orange-300" id="pomodoroPhaseText">工作模式</p>
+                    </div>
+                    <p class="text-xs text-orange-800 dark:text-orange-400">
+                        剩余时间: <span id="pomodoroRemainTime">25:00</span> | 
+                        总进度: <span id="pomodoroTotalProgress">第 1/1 循环</span>
+                    </p>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="pomodoroResumeBtn" onclick="resumePomodoro()" class="px-4 py-3 text-sm font-medium text-white bg-green-500 rounded-lg hover:bg-green-600 shadow-sm flex flex-col items-center gap-1">
+                        <span class="material-icons-round text-xl">play_arrow</span>
+                        <span>继续</span>
+                    </button>
+                    <button id="pomodoroSkipBtn" onclick="skipPomodoroPhase()" class="px-4 py-3 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 shadow-sm flex flex-col items-center gap-1">
+                        <span class="material-icons-round text-xl">skip_next</span>
+                        <span>跳过</span>
+                    </button>
+                    <button id="pomodoroStopBtn" onclick="stopPomodoro()" class="hidden px-4 py-3 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 shadow-sm flex flex-col items-center gap-1">
+                        <span class="material-icons-round text-xl">pause</span>
+                        <span>暂停</span>
+                    </button>
+                    <button onclick="resetPomodoro()" class="px-4 py-3 text-sm font-medium text-white bg-gray-500 rounded-lg hover:bg-gray-600 shadow-sm flex flex-col items-center gap-1">
+                        <span class="material-icons-round text-xl">refresh</span>
+                        <span>重置</span>
+                    </button>
+                    <button onclick="togglePomodoroModal()" class="col-span-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600">
+                        关闭弹窗
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Volume Modal -->
+<div id="volumeModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleVolumeModal()" id="volumeModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="volumeModalContent">
+        <div class="p-6 flex flex-col gap-4">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <span id="volumeModalIcon" class="material-icons-round text-primary">volume_up</span>
+                音量控制
+            </h3>
+            
+            <div class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <span class="material-icons-round text-gray-500">volume_down</span>
+                    <input 
+                        type="range" 
+                        id="volumeSlider" 
+                        min="0" 
+                        max="100" 
+                        value="100" 
+                        class="flex-1 h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-primary"
+                        oninput="updateVolume(this.value)"
+                    >
+                    <span class="material-icons-round text-gray-500">volume_up</span>
+                </div>
+                
+                <div class="text-center">
+                    <span id="volumeValue" class="text-2xl font-bold text-gray-900 dark:text-white">100</span>
+                    <span class="text-sm text-gray-500">%</span>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-2">
+                <button onclick="toggleVolumeModal()" class="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-red-600 shadow-sm">
+                    确定
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Frame Modal -->
+<div id="frameModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleFrameModal()" id="frameModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="frameModalContent">
+        <div class="p-6 flex flex-col gap-4">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <span class="material-icons-round text-primary">window</span>
+                选择窗饰样式
+            </h3>
+            
+            <div class="space-y-4">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">窗框样式</label>
+                <select id="frameSelect" onchange="previewFrame()" class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
+                    <option value="">无 (关闭窗饰)</option>
+                    <option value="frontend/chuanghu/Gemini_Generated_Image_oqirzioqirzioqir.png">窗框样式1</option>
+                    <option value="frontend/chuanghu/Gemini_Generated_Image_t8b45ht8b45ht8b4.png">窗框样式2</option>
+                </select>
+            </div>
+
+            <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-black">
+                <!-- 简单的预览背景 -->
+                <div class="absolute inset-0 bg-gradient-to-br from-blue-900 to-black opacity-50"></div>
+                <img id="framePreview" src="" alt="预览" class="absolute inset-0 w-full h-full object-cover hidden pointer-events-none"/>
+                <div id="noFrameText" class="absolute inset-0 flex items-center justify-center text-gray-500 text-sm">
+                    无窗饰效果
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-2">
+                <button onclick="toggleFrameModal()" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600">
+                    取消
+                </button>
+                <button onclick="applyFrame()" class="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-red-600 shadow-sm">
+                    应用
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Camera Modal -->
+<div id="cameraModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleCameraModal()" id="cameraModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-md bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="cameraModalContent">
+        <div class="p-6 flex flex-col gap-4">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <span class="material-icons-round text-primary">videocam</span>
+                摄像头控制
+            </h3>
+            
+            <!-- 摄像头预览 -->
+            <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-black">
+                <video id="cameraPreview" class="w-full h-full object-cover" autoplay playsinline></video>
+                <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
+                    <span class="material-icons-round text-6xl mb-2">videocam_off</span>
+                    <p class="text-sm">摄像头未启动</p>
+                </div>
+            </div>
+            
+            <!-- 摄像头选择 -->
+            <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">选择摄像头</label>
+                <select id="cameraSelect" class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
+                    <option value="">正在检测摄像头...</option>
+                </select>
+            </div>
+            
+            <!-- 控制按钮 -->
+            <div class="flex gap-3">
+                <button id="startCameraBtn" onclick="startCamera()" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 shadow-sm flex items-center justify-center gap-2">
+                    <span class="material-icons-round text-lg">play_arrow</span>
+                    启动摄像头
+                </button>
+                <button id="stopCameraBtn" onclick="stopCamera()" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 shadow-sm flex items-center justify-center gap-2 hidden">
+                    <span class="material-icons-round text-lg">stop</span>
+                    停止摄像头
+                </button>
+            </div>
+            
+            <div class="flex justify-end gap-3 mt-2">
+                <button onclick="toggleCameraModal()" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Decoration Modal -->
+<div id="decorationModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleDecorationModal()" id="decorationModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="decorationModalContent">
+        <div class="p-6 flex flex-col gap-4">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <span class="material-icons-round text-primary">filter_vintage</span>
+                选择窗花样式
+            </h3>
+            
+            <div class="space-y-4">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">节日主题</label>
+                <select id="decorationSelect" onchange="previewDecoration()" class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
+                    <option value="">无 (关闭窗花)</option>
+                    <option value="frontend/chaunghua/xinnian.png">新年</option>
+                    <option value="frontend/chaunghua/wanshengjie.png">万圣节</option>
+                    <option value="frontend/chaunghua/shengdan.png">圣诞节</option>
+                </select>
+            </div>
+
+            <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-black">
+                <!-- 简单的预览背景 -->
+                <div class="absolute inset-0 bg-gradient-to-br from-blue-900 to-black opacity-50"></div>
+                <img id="decorationPreview" src="" alt="预览" class="absolute inset-0 w-full h-full object-contain hidden pointer-events-none"/>
+                <div id="noDecorationText" class="absolute inset-0 flex items-center justify-center text-gray-500 text-sm">
+                    无窗花效果
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-2">
+                <button onclick="toggleDecorationModal()" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600">
+                    取消
+                </button>
+                <button onclick="applyDecoration()" class="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-red-600 shadow-sm">
+                    应用
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DEFAULT_PORT = '8765';
+    
+    // ========== 番茄钟完整逻辑 ==========
+    let pomodoroInterval = null;
+    let pomodoroElapsedTime = 0;        // 当前阶段已过的秒数
+    let pomodoroWorkTime = 25 * 60;     // 工作时长（秒）
+    let pomodoroRestTime = 5 * 60;      // 休息时长（秒）
+    let pomodoroCurrentPhase = 'work';  // 当前阶段: 'work' 或 'rest'
+    let pomodoroRunning = false;        // 是否在计时中
+    let pomodoroPhaseCount = 0;         // 当前循环数
+    let pomodoroMaxPhases = 1;          // 最大循环数（可以是无限）
+    
+    // 视图锁定状态
+    let viewLocked = false;
+
+    function togglePomodoroModal() {
+        const modal = document.getElementById('pomodoroModal');
+        const backdrop = document.getElementById('pomodoroModalBackdrop');
+        const content = document.getElementById('pomodoroModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+            updatePomodoroUI();
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+    
+    function updatePomodoroWorkTime(minutes) {
+        pomodoroWorkTime = parseInt(minutes) * 60;
+        document.getElementById('pomodoroWorkMinutes').textContent = minutes;
+        updatePomodoroSummary();
+    }
+    
+    function updatePomodoroRestTime(minutes) {
+        pomodoroRestTime = parseInt(minutes) * 60;
+        document.getElementById('pomodoroRestMinutes').textContent = minutes;
+        updatePomodoroSummary();
+    }
+    
+    function updatePomodoroSummary() {
+        const workMin = Math.floor(pomodoroWorkTime / 60);
+        const restMin = Math.floor(pomodoroRestTime / 60);
+        document.getElementById('pomodoroSummary').textContent = `工作${workMin}分钟 + 休息${restMin}分钟`;
+    }
+    
+    function startPomodoro() {
+        if (!pomodoroRunning) {
+            pomodoroRunning = true;
+            pomodoroElapsedTime = 0;
+            pomodoroCurrentPhase = 'work';
+            pomodoroPhaseCount = 1;
+            
+            // 通知后端番茄钟已激活
+            if (wsManager.isConnected()) {
+                wsManager.send({
+                    type: 'pomodoro_status',
+                    active: true,
+                    work_time: Math.floor(pomodoroWorkTime / 60),
+                    rest_time: Math.floor(pomodoroRestTime / 60)
+                });
+            }
+            
+            console.log(`🍅 番茄钟已启动: ${Math.floor(pomodoroWorkTime/60)}分钟工作 + ${Math.floor(pomodoroRestTime/60)}分钟休息`);
+            
+            // 开始计时
+            pomodoroInterval = setInterval(() => {
+                pomodoroElapsedTime++;
+                updatePomodoroDisplay();
+                
+                // 获取当前阶段的目标时间
+                const targetTime = pomodoroCurrentPhase === 'work' ? pomodoroWorkTime : pomodoroRestTime;
+                
+                // 检查是否达到目标时间
+                if (pomodoroElapsedTime >= targetTime) {
+                    handlePomodoroPhaseEnd();
+                }
+            }, 1000);
+            
+            updatePomodoroUI();
+        }
+    }
+    
+    function handlePomodoroPhaseEnd() {
+        pomodoroElapsedTime = 0;
+        
+        if (pomodoroCurrentPhase === 'work') {
+            // 工作完成，切换到休息
+            pomodoroCurrentPhase = 'rest';
+            console.log(`✅ 工作完成！即将进入${Math.floor(pomodoroRestTime/60)}分钟休息`);
+            
+            // 通知后端播放视频（工作→休息）
+            if (wsManager.isConnected()) {
+                wsManager.send({
+                    type: 'pomodoro_phase_complete',
+                    phase: 'work',
+                    next_phase: 'rest',
+                    rest_duration: Math.floor(pomodoroRestTime / 60),
+                    play_video: true  // 工作→休息时播放视频
+                });
+            }
+            
+            // 可选：播放提示音
+            playNotificationSound();
+        } else {
+            // 休息完成，切换回工作
+            pomodoroCurrentPhase = 'work';
+            pomodoroPhaseCount++;
+            console.log(`☕ 休息完成！返回工作模式（第 ${pomodoroPhaseCount} 轮）`);
+            
+            // 通知后端休息时间到（休息→工作）
+            if (wsManager.isConnected()) {
+                wsManager.send({
+                    type: 'pomodoro_phase_complete',
+                    phase: 'rest',
+                    next_phase: 'work',
+                    cycle_count: pomodoroPhaseCount,
+                    play_video: true  // 休息→工作时播放视频
+                });
+            }
+            
+            playNotificationSound();
+        }
+        
+        updatePomodoroDisplay();
+        updatePomodoroUI();
+    }
+    
+    function pausePomodoro() {
+        if (pomodoroRunning) {
+            pomodoroRunning = false;
+            if (pomodoroInterval) {
+                clearInterval(pomodoroInterval);
+                pomodoroInterval = null;
+            }
+            updatePomodoroUI();
+        }
+    }
+    
+    function resumePomodoro() {
+        if (!pomodoroRunning) {
+            pomodoroRunning = true;
+            pomodoroInterval = setInterval(() => {
+                pomodoroElapsedTime++;
+                updatePomodoroDisplay();
+                
+                const targetTime = pomodoroCurrentPhase === 'work' ? pomodoroWorkTime : pomodoroRestTime;
+                if (pomodoroElapsedTime >= targetTime) {
+                    handlePomodoroPhaseEnd();
+                }
+            }, 1000);
+            updatePomodoroUI();
+        }
+    }
+    
+    function skipPomodoroPhase() {
+        // 跳过当前阶段，立即进入下一阶段
+        handlePomodoroPhaseEnd();
+    }
+    
+    function stopPomodoro() {
+        pomodoroRunning = false;
+        if (pomodoroInterval) {
+            clearInterval(pomodoroInterval);
+            pomodoroInterval = null;
+            
+            // 通知后端番茄钟已停止
+            if (wsManager.isConnected()) {
+                wsManager.send({
+                    type: 'pomodoro_status',
+                    active: false
+                });
+            }
+            
+            console.log('⏹️  番茄钟已停止');
+            updatePomodoroUI();
+        }
+    }
+    
+    function resetPomodoro() {
+        // 完全重置番茄钟
+        if (pomodoroInterval) {
+            clearInterval(pomodoroInterval);
+            pomodoroInterval = null;
+        }
+        
+        pomodoroRunning = false;
+        pomodoroElapsedTime = 0;
+        pomodoroCurrentPhase = 'work';
+        pomodoroPhaseCount = 0;
+        
+        // 通知后端番茄钟已重置
+        if (wsManager.isConnected()) {
+            wsManager.send({
+                type: 'pomodoro_status',
+                active: false
+            });
+        }
+        
+        console.log('🔄 番茄钟已重置');
+        updatePomodoroDisplay();
+        updatePomodoroUI();
+    }
+    
+    function updatePomodoroDisplay() {
+        // 获取当前阶段的剩余时间
+        const targetTime = pomodoroCurrentPhase === 'work' ? pomodoroWorkTime : pomodoroRestTime;
+        const remainSeconds = targetTime - pomodoroElapsedTime;
+        const minutes = Math.floor(remainSeconds / 60);
+        const seconds = remainSeconds % 60;
+        
+        // 更新主时间显示
+        const displayTime = document.getElementById('pomodoroDisplayTime');
+        if (displayTime) {
+            displayTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // 更新进度条
+        const progressBar = document.getElementById('pomodoroProgress');
+        if (progressBar) {
+            const progress = (pomodoroElapsedTime / targetTime) * 100;
+            progressBar.style.width = Math.min(progress, 100) + '%';
+        }
+        
+        // 更新当前阶段显示
+        const modeDisplay = document.getElementById('pomodoroModeDisplay');
+        if (modeDisplay) {
+            if (pomodoroCurrentPhase === 'work') {
+                modeDisplay.innerHTML = `工作: <span id="pomodoroWorkDisplay">${Math.floor(pomodoroWorkTime/60)}</span> 分钟`;
+            } else {
+                modeDisplay.innerHTML = `休息: <span id="pomodoroRestDisplay">${Math.floor(pomodoroRestTime/60)}</span> 分钟`;
+            }
+        }
+        
+        // 更新控制区域显示
+        const phaseIcon = document.getElementById('pomodoroPhaseIcon');
+        const phaseText = document.getElementById('pomodoroPhaseText');
+        if (phaseIcon && phaseText) {
+            if (pomodoroCurrentPhase === 'work') {
+                phaseIcon.textContent = 'work';
+                phaseText.textContent = '工作模式';
+            } else {
+                phaseIcon.textContent = 'local_cafe';
+                phaseText.textContent = '休息模式';
+            }
+        }
+        
+        // 更新剩余时间显示
+        const remainTime = document.getElementById('pomodoroRemainTime');
+        if (remainTime) {
+            remainTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // 更新总进度显示
+        const totalProgress = document.getElementById('pomodoroTotalProgress');
+        if (totalProgress) {
+            totalProgress.textContent = `第 ${pomodoroPhaseCount || 1}/∞ 循环`;
+        }
+    }
+    
+    function updatePomodoroUI() {
+        const settingArea = document.getElementById('pomodoroSettingArea');
+        const controlArea = document.getElementById('pomodoroControlArea');
+        const resumeBtn = document.getElementById('pomodoroResumeBtn');
+        const stopBtn = document.getElementById('pomodoroStopBtn');
+        
+        if (!pomodoroRunning && pomodoroElapsedTime === 0) {
+            // 显示设置区域（未开始状态）
+            settingArea.classList.remove('hidden');
+            controlArea.classList.add('hidden');
+        } else {
+            // 显示控制区域（运行中状态）
+            settingArea.classList.add('hidden');
+            controlArea.classList.remove('hidden');
+            
+            // 更新按钮状态
+            if (pomodoroRunning) {
+                resumeBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+            } else {
+                resumeBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+            }
+        }
+        
+        updatePomodoroDisplay();
+    }
+    
+    function playNotificationSound() {
+        // 使用简单的蜂鸣音
+        try {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        } catch (e) {
+            console.log('通知音播放失败');
+        }
+    }
+
+    function toggleViewLock() {
+        // 先检查连接状态
+        if (!wsManager.isConnected()) {
+            alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+            return;
+        }
+        
+        viewLocked = !viewLocked;
+        const lockIcon = document.getElementById('lockIcon');
+        
+        if (viewLocked) {
+            // 锁定视图
+            lockIcon.textContent = 'lock';
+            
+            // 通知后端停止视频切换
+            wsManager.send({
+                type: 'lock_view',
+                locked: true
+            });
+            
+            console.log('✓ 视图已锁定，停止自动切换视频');
+        } else {
+            // 解锁视图
+            lockIcon.textContent = 'lock_open';
+            
+            // 通知后端恢复视频切换（1分钟间隔）
+            wsManager.send({
+                type: 'lock_view',
+                locked: false
+            });
+            
+            console.log('✓ 视图已解锁，恢复1分钟自动切换');
+        }
+    }
+
+    function toggleUploadModal() {
+        const modal = document.getElementById('uploadModal');
+        const backdrop = document.getElementById('uploadModalBackdrop');
+        const content = document.getElementById('uploadModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            // Small delay to allow display:flex to apply
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    function toggleDecorationModal() {
+        const modal = document.getElementById('decorationModal');
+        const backdrop = document.getElementById('decorationModalBackdrop');
+        const content = document.getElementById('decorationModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+            // 重置预览状态
+            previewDecoration();
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    function previewDecoration() {
+        const select = document.getElementById('decorationSelect');
+        const preview = document.getElementById('decorationPreview');
+        const noText = document.getElementById('noDecorationText');
+        const value = select.value;
+
+        if (value) {
+            // value 格式如 "frontend/chaunghua/xinnian.png"
+            // 前端服务根目录通常是 frontend，所以访问路径应为 "chaunghua/xinnian.png"
+            const webPath = value.replace('frontend/', '');
+            preview.src = webPath;
+            preview.classList.remove('hidden');
+            noText.classList.add('hidden');
+        } else {
+            preview.classList.add('hidden');
+            noText.classList.remove('hidden');
+        }
+    }
+
+    function applyDecoration() {
+        const select = document.getElementById('decorationSelect');
+        const value = select.value;
+
+        // 先检查连接状态
+        if (!wsManager.isConnected()) {
+            alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+            return; // 阻止继续执行
+        }
+
+        // 更新网页端预览视窗中的窗花
+        const activeLayer = document.getElementById('activeDecorationLayer');
+        const activeImage = document.getElementById('activeDecorationImage');
+
+        if (value) {
+            const webPath = value.replace('frontend/', '');
+            activeImage.src = webPath;
+            activeLayer.classList.remove('hidden');
+        } else {
+            activeLayer.classList.add('hidden');
+            activeImage.src = '';
+        }
+
+        // 发送到后端更新主屏幕窗花
+        wsManager.send({
+            type: 'update_decoration',
+            image: value
+        });
+        console.log('✓ 已发送窗花更新请求到主屏幕:', value);
+        
+        // 关闭模态框
+        toggleDecorationModal();
+    }
+    
+    function toggleFrameModal() {
+        const modal = document.getElementById('frameModal');
+        const backdrop = document.getElementById('frameModalBackdrop');
+        const content = document.getElementById('frameModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+            // 重置预览状态
+            previewFrame();
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+    
+    function previewFrame() {
+        const select = document.getElementById('frameSelect');
+        const preview = document.getElementById('framePreview');
+        const noText = document.getElementById('noFrameText');
+        const value = select.value;
+
+        if (value) {
+            const webPath = value.replace('frontend/', '');
+            preview.src = webPath;
+            preview.classList.remove('hidden');
+            noText.classList.add('hidden');
+        } else {
+            preview.classList.add('hidden');
+            noText.classList.remove('hidden');
+        }
+    }
+    
+    function applyFrame() {
+        const select = document.getElementById('frameSelect');
+        const value = select.value;
+
+        // 先检查连接状态
+        if (!wsManager.isConnected()) {
+            alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+            return;
+        }
+
+        // 更新网页端预览视窗中的窗饰
+        const activeLayer = document.getElementById('activeFrameLayer');
+        const activeImage = document.getElementById('activeFrameImage');
+
+        if (value) {
+            const webPath = value.replace('frontend/', '');
+            activeImage.src = webPath;
+            activeLayer.classList.remove('hidden');
+        } else {
+            activeLayer.classList.add('hidden');
+            activeImage.src = '';
+        }
+
+        // 发送到后端更新主屏幕窗饰
+        wsManager.send({
+            type: 'update_frame',
+            image: value
+        });
+        console.log('✓ 已发送窗饰更新请求到主屏幕:', value);
+        
+        // 关闭模态框
+        toggleFrameModal();
+    }
+
+    // ========== 摄像头控制功能 ==========
+    let cameraStream = null;
+    let cameraInterval = null;
+    let sceneAnalysisInterval = null;  // 场景分析定时器
+    let isAnalyzing = false;  // 是否正在分析
+    
+    function toggleCameraModal() {
+        const modal = document.getElementById('cameraModal');
+        const backdrop = document.getElementById('cameraModalBackdrop');
+        const content = document.getElementById('cameraModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+            // 检测可用摄像头
+            detectCameras();
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+    
+    async function detectCameras() {
+        try {
+            // 先请求摄像头权限，这样才能获取设备列表和标签
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            // 立即停止，只是为了获取权限
+            stream.getTracks().forEach(track => track.stop());
+            
+            // 现在可以获取完整的设备列表
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(device => device.kind === 'videoinput');
+            
+            const select = document.getElementById('cameraSelect');
+            select.innerHTML = '';
+            
+            if (videoDevices.length === 0) {
+                select.innerHTML = '<option value="">未检测到摄像头</option>';
+                return;
+            }
+            
+            videoDevices.forEach((device, index) => {
+                const option = document.createElement('option');
+                option.value = device.deviceId;
+                option.text = device.label || `摄像头 ${index + 1}`;
+                select.appendChild(option);
+            });
+            
+            console.log(`✓ 检测到 ${videoDevices.length} 个摄像头`);
+        } catch (error) {
+            console.error('检测摄像头失败:', error);
+            const select = document.getElementById('cameraSelect');
+            
+            // 提供更详细的错误信息
+            if (error.name === 'NotAllowedError') {
+                select.innerHTML = '<option value="">权限被拒绝</option>';
+                alert('❌ 摄像头权限被拒绝\n\n请在浏览器设置中允许访问摄像头，然后重新打开此页面。');
+            } else if (error.name === 'NotFoundError') {
+                select.innerHTML = '<option value="">未找到摄像头</option>';
+            } else if (error.name === 'NotSupportedError') {
+                select.innerHTML = '<option value="">不支持HTTPS</option>';
+                alert('❌ 浏览器安全限制\n\n摄像头功能需要 HTTPS 连接。\n\n解决方案：\n1. 使用 localhost 访问（仅限电脑）\n2. 配置 HTTPS 证书');
+            } else {
+                select.innerHTML = '<option value="">检测失败</option>';
+            }
+        }
+    }
+    
+    async function startCamera() {
+        try {
+            const select = document.getElementById('cameraSelect');
+            const deviceId = select.value;
+            
+            if (!deviceId) {
+                alert('请先选择一个摄像头');
+                return;
+            }
+            
+            // 请求摄像头权限
+            const constraints = {
+                video: {
+                    deviceId: deviceId ? { exact: deviceId } : undefined,
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                }
+            };
+            
+            cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+            
+            // 显示预览
+            const preview = document.getElementById('cameraPreview');
+            const placeholder = document.getElementById('cameraPlaceholder');
+            preview.srcObject = cameraStream;
+            placeholder.classList.add('hidden');
+            
+            // 更新按钮状态
+            document.getElementById('startCameraBtn').classList.add('hidden');
+            document.getElementById('stopCameraBtn').classList.remove('hidden');
+            
+            // 更新图标
+            document.getElementById('cameraIcon').textContent = 'videocam';
+            document.getElementById('cameraIcon').classList.add('text-green-500');
+            
+            // 启动自动场景分析（每30秒一次）
+            startSceneAnalysis();
+            
+            console.log('✓ 摄像头已启动');
+            console.log('✓ 智能场景识别已启动（每30秒分析一次）');
+        } catch (error) {
+            console.error('启动摄像头失败:', error);
+            alert('无法启动摄像头，请检查权限设置');
+        }
+    }
+    
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+        
+        if (cameraInterval) {
+            clearInterval(cameraInterval);
+            cameraInterval = null;
+        }
+        
+        // 停止场景分析
+        stopSceneAnalysis();
+        
+        // 清除预览
+        const preview = document.getElementById('cameraPreview');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        preview.srcObject = null;
+        placeholder.classList.remove('hidden');
+        
+        // 更新按钮状态
+        document.getElementById('startCameraBtn').classList.remove('hidden');
+        document.getElementById('stopCameraBtn').classList.add('hidden');
+        
+        // 更新图标
+        document.getElementById('cameraIcon').textContent = 'videocam';
+        document.getElementById('cameraIcon').classList.remove('text-green-500');
+        
+        console.log('✓ 摄像头已停止');
+        console.log('✓ 智能场景识别已停止');
+    }
+    
+    // ========== 智能场景识别功能 ==========
+    
+    function startSceneAnalysis() {
+        console.log('🎬 场景分析已启动');
+        console.log('⏰ 等待10秒后开始第一次截图...');
+        
+        // 等待10秒后执行第一次分析
+        setTimeout(() => {
+            analyzeCurrentScene();
+            console.log('✓ 第一次截图完成，后续每30秒自动截图');
+            
+            // 然后每30秒执行一次
+            sceneAnalysisInterval = setInterval(() => {
+                analyzeCurrentScene();
+            }, 30000); // 30秒
+        }, 10000); // 10秒延迟
+    }
+    
+    function stopSceneAnalysis() {
+        if (sceneAnalysisInterval) {
+            clearInterval(sceneAnalysisInterval);
+            sceneAnalysisInterval = null;
+            console.log('🎬 场景分析定时器已停止');
+        }
+    }
+    
+    async function analyzeCurrentScene() {
+        if (!cameraStream || isAnalyzing) {
+            return;
+        }
+        
+        // 检查连接状态
+        if (!wsManager.isConnected()) {
+            console.log('⚠️ WebSocket未连接，跳过场景分析');
+            return;
+        }
+        
+        isAnalyzing = true;
+        console.log('🎬 开始分析当前场景...');
+        
+        try {
+            // 捕获当前帧
+            const preview = document.getElementById('cameraPreview');
+            const canvas = document.createElement('canvas');
+            canvas.width = preview.videoWidth || 1920;
+            canvas.height = preview.videoHeight || 1080;
+            const ctx = canvas.getContext('2d');
+            
+            // 绘制当前帧
+            ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+            
+            // 转换为 base64
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // 发送到后端进行场景分析
+            wsManager.send({
+                type: 'analyze_scene',
+                image: imageData,
+                timestamp: new Date().toISOString()
+            });
+            
+            console.log('✓ 场景图片已发送到后端分析');
+            
+        } catch (error) {
+            console.error('场景分析失败:', error);
+        } finally {
+            isAnalyzing = false;
+        }
+    }
+
+    
+
+    function connect() {
+        // 自动检测主机地址：如果当前通过IP访问，则使用该IP
+        let defaultHost = 'localhost';
+        if (window.location.hostname && window.location.hostname !== '') {
+            defaultHost = window.location.hostname;
+        }
+        
+        const host = localStorage.getItem('websocket_host') || defaultHost;
+        const port = localStorage.getItem('websocket_port') || DEFAULT_PORT;
+        
+        const statusDot = document.getElementById('connectionStatus');
+        
+        console.log(`[Window] 连接到 WebSocket: ws://${host}:${port}`);
+        
+        // 使用全局WebSocket管理器
+        wsManager.connect(host, port)
+            .then(() => {
+                console.log('[Window] 连接成功');
+                if (statusDot) {
+                    statusDot.classList.remove('bg-red-500', 'animate-pulse');
+                    statusDot.classList.add('bg-green-500');
+                    statusDot.title = "已连接";
+                }
+            })
+            .catch(error => {
+                console.error('[Window] 连接失败:', error);
+                if (statusDot) {
+                    statusDot.classList.remove('bg-green-500');
+                    statusDot.classList.add('bg-red-500', 'animate-pulse');
+                    statusDot.title = "未连接";
+                }
+            });
+        
+        // 注册消息处理器
+        wsManager.onMessage((data) => {
+            if (data.type === 'video_playing') {
+                console.log('收到主屏幕视频播放确认:', data.video);
+                // 不需要再次播放预览视频，因为用户点击时已经播放了
+                // 这个消息只是后端的确认，避免重复播放导致中断
+            } else if (data.type === 'video_changed') {
+                // 后端自动切换视频，同步到浏览器
+                console.log('收到视频自动切换通知:', data.video);
+                playVideo(data.video, false);  // false表示不通知后端
+            }
+        });
+        
+        // 注册状态变化处理器
+        wsManager.onStatusChange(({ status }) => {
+            if (statusDot) {
+                if (status === 'connected') {
+                    statusDot.classList.remove('bg-red-500', 'animate-pulse');
+                    statusDot.classList.add('bg-green-500');
+                    statusDot.title = "已连接";
+                } else if (status === 'disconnected') {
+                    statusDot.classList.remove('bg-green-500');
+                    statusDot.classList.add('bg-red-500', 'animate-pulse');
+                    statusDot.title = "未连接 (正在重试...)";
+                }
+            }
+        });
+    }
+
+    function toggleVolumeModal() {
+        const modal = document.getElementById('volumeModal');
+        const backdrop = document.getElementById('volumeModalBackdrop');
+        const content = document.getElementById('volumeModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            // 先检查连接状态
+            if (!wsManager.isConnected()) {
+                alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+                return;
+            }
+            
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    function updateVolume(value) {
+        const volumeValue = document.getElementById('volumeValue');
+        const volumeIcon = document.getElementById('volumeIcon');
+        const volumeModalIcon = document.getElementById('volumeModalIcon');
+        
+        // 更新显示的音量值
+        volumeValue.textContent = value;
+        
+        // 更新图标
+        let iconName;
+        if (value == 0) {
+            iconName = 'volume_off';
+        } else if (value < 50) {
+            iconName = 'volume_down';
+        } else {
+            iconName = 'volume_up';
+        }
+        volumeIcon.textContent = iconName;
+        volumeModalIcon.textContent = iconName;
+        
+        // 发送音量控制请求到后端（控制TK窗口的音量）
+        if (wsManager.isConnected()) {
+            wsManager.send({
+                type: 'set_volume',
+                volume: parseInt(value) / 100  // 转换为0.0-1.0范围
+            });
+            console.log('✓ 已发送音量控制请求:', value + '%');
+        }
+    }
+
+    function toggleMute() {
+        // 先检查连接状态
+        if (!wsManager.isConnected()) {
+            alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+            return;
+        }
+        
+        const volumeIcon = document.getElementById('volumeIcon');
+        
+        // 切换图标状态
+        const isMuted = volumeIcon.textContent === 'volume_off';
+        
+        if (isMuted) {
+            volumeIcon.textContent = 'volume_up';
+        } else {
+            volumeIcon.textContent = 'volume_off';
+        }
+        
+        // 发送音量控制请求到后端
+        wsManager.send({
+            type: 'toggle_mute',
+            muted: !isMuted
+        });
+        
+        console.log('✓ 已发送音量控制请求:', !isMuted ? '静音' : '取消静音');
+    }
+
+    function playVideo(videoName, notifyBackend = false) {
+        const videoPlayer = document.getElementById('videoPlayer');
+        const videoPlaceholder = document.getElementById('videoPlaceholder');
+        const videoTitle = document.getElementById('videoTitle');
+        
+        // 如果是用户点击快速切换按钮（notifyBackend=true），先检查连接状态
+        if (notifyBackend) {
+            if (!wsManager.isConnected()) {
+                // 未连接，显示提示
+                alert('❌ 连接失败\n\n请先在首页点击"设置"按钮，输入主机地址并点击"启动服务"，然后等待连接成功后再操作。\n\n连接状态指示灯：\n🔴 红色 = 未连接\n🟢 绿色 = 已连接');
+                
+                // 让状态指示灯闪烁提示
+                const statusDot = document.getElementById('connectionStatus');
+                if (statusDot) {
+                    statusDot.classList.add('scale-150');
+                    setTimeout(() => statusDot.classList.remove('scale-150'), 200);
+                }
+                return; // 阻止继续执行
+            }
+        }
+        
+        // 构建视频路径
+        let videoSrc = 'videos/' + videoName;
+        
+        // 处理完整URL的情况
+        if (videoName.startsWith('http')) {
+            videoSrc = videoName;
+        }
+
+        // 更新网页端预览视频
+        videoPlayer.src = videoSrc;
+        videoPlayer.classList.remove('hidden');
+        videoPlaceholder.classList.add('hidden');
+        
+        // 更新标题（移除扩展名）
+        const displayName = videoName.split('/').pop().replace(/\.[^/.]+$/, "");
+        videoTitle.textContent = displayName;
+        
+        // 等待视频加载后再播放，避免中断错误
+        videoPlayer.load(); // 强制重新加载
+        videoPlayer.play().catch(e => {
+            console.error('预览视频自动播放失败:', e);
+            // 如果自动播放失败，可能是浏览器策略限制，用户需要手动点击播放
+        });
+
+        // 如果需要通知后端（控制主屏幕）
+        if (notifyBackend) {
+            try {
+                wsManager.send({
+                    type: 'play_video',
+                    video: videoName
+                });
+                console.log('✓ 已发送视频播放请求到主屏幕:', videoName);
+            } catch (error) {
+                alert('发送失败: ' + error.message);
+            }
+        }
+    }
+
+    // Initialize connection on load
+    window.onload = function() {
+        connect();
+    };
+</script>
+</body></html>

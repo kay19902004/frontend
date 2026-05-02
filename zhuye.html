@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta name="view-transition" content="same-origin" />
+<meta name="theme-color" content="#09090b" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>声景主页</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<script src="video_data.js"></script>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#FF2442", // 小红书红
+                        "background-light": "#F2F4F7",
+                        "background-dark": "#09090b",
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#18181b",
+                    },
+                    fontFamily: {
+                        display: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        'xl': '0.75rem',
+                        '2xl': '1rem',
+                    },
+                },
+            },
+        };
+    </script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.4s ease-out forwards;
+        }
+    </style>
+<style>
+    body {
+      min-height: 100dvh;
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 transition-colors duration-300 antialiased selection:bg-primary selection:text-white">
+<!-- Sidebar Overlay -->
+<div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-[60] hidden transition-opacity duration-300 opacity-0" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<div id="sidebar" class="fixed top-0 left-0 w-80 h-full bg-white dark:bg-card-dark z-[70] transform -translate-x-full transition-transform duration-300 shadow-xl overflow-y-auto">
+    <div class="p-6 pt-12"> <!-- 增加顶部内边距 -->
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white">设置</h2>
+            <button onclick="toggleSidebar()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                <span class="material-icons-round text-gray-500 dark:text-gray-400">close</span>
+            </button>
+        </div>
+
+        <!-- Connection Status -->
+        <div id="status" class="mb-6 p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400 text-center font-medium text-sm transition-colors duration-300">
+            状态: 未就绪
+        </div>
+
+        <!-- Server Config -->
+        <div class="space-y-4 mb-8">
+            <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">中控配置</h3>
+            
+            <div class="space-y-2">
+                <label for="serverHost" class="block text-sm font-medium text-gray-700 dark:text-gray-300">中控 IP（或域名）</label>
+                <input type="text" id="serverHost" placeholder="例如: 192.168.43.183" 
+                    class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+            </div>
+
+            <div class="space-y-2">
+                <label for="serverPort" class="block text-sm font-medium text-gray-700 dark:text-gray-300">设备 ID</label>
+                <input type="text" id="serverPort" placeholder="例如: sse-xxxxxxxxxxxx"
+                    class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+            </div>
+
+            <div class="space-y-2">
+                <label for="launcherPort" class="block text-sm font-medium text-gray-700 dark:text-gray-300">中控端口</label>
+                <input type="text" id="launcherPort" placeholder="例如: 8080" value="8080"
+                    class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+            </div>
+
+            <div class="space-y-2">
+                <label for="userToken" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Token</label>
+                <input type="text" id="userToken" placeholder="dev-user-token" value="dev-user-token"
+                    class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="saveUserConfig()" class="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition shadow-lg shadow-green-500/30">保存</button>
+                <button onclick="clearThumbCache()" class="flex-1 px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-medium transition">清空封面缓存</button>
+            </div>
+        </div>
+
+        <!-- Mode Selection removed and moved to main page -->
+
+    </div>
+</div>
+
+<script>
+    // WebSocket Logic
+    let ws = null;
+    const DEFAULT_PORT = 8765;
+    const DEFAULT_LAUNCHER_PORT = 8081;
+    let isGenerating = false;
+    let currentMode = 'playground';
+
+    // 启动器相关函数
+    function getLauncherUrl() {
+        const host = document.getElementById('serverHost').value.trim() || 'localhost';
+        const launcherPort = document.getElementById('launcherPort').value.trim() || DEFAULT_LAUNCHER_PORT;
+        return `http://${host}:${launcherPort}`;
+    }
+
+    function updateLauncherStatus(message, isSuccess) {
+        const statusDiv = document.getElementById('launcherStatus');
+        if (isSuccess) {
+            statusDiv.className = 'text-xs text-green-600 dark:text-green-400 p-2 rounded bg-green-50 dark:bg-green-900/20';
+        } else {
+            statusDiv.className = 'text-xs text-gray-500 dark:text-gray-400 p-2 rounded bg-gray-100 dark:bg-gray-800';
+        }
+        statusDiv.textContent = message;
+    }
+
+    async function startServer() {
+        const url = getLauncherUrl() + '/start';
+        updateLauncherStatus('正在启动服务器...', false);
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.status === 'started' || data.status === 'already_running') {
+                updateLauncherStatus('✓ ' + data.message, true);
+                // 等待服务器启动后自动连接
+                setTimeout(() => {
+                    connect();
+                }, 2000);
+            } else {
+                updateLauncherStatus('✗ ' + data.message, false);
+            }
+        } catch (error) {
+            updateLauncherStatus('✗ 服务器未运行，请先运行: python test_demo.py', false);
+            console.error('启动服务器失败:', error);
+        }
+    }
+
+    async function stopServer() {
+        const url = getLauncherUrl() + '/stop';
+        updateLauncherStatus('正在停止服务器...', false);
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            updateLauncherStatus(data.message, data.status === 'stopped');
+            
+            // 断开 WebSocket 连接
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            updateStatus('已断开', 'disconnected');
+        } catch (error) {
+            updateLauncherStatus('✗ 无法连接启动器服务', false);
+            console.error('停止服务器失败:', error);
+        }
+    }
+
+    async function checkServerStatus() {
+        const url = getLauncherUrl() + '/status';
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.status === 'running') {
+                updateLauncherStatus('✓ 服务器运行中 (PID: ' + data.pid + ')', true);
+            } else {
+                updateLauncherStatus('服务器未运行', false);
+            }
+        } catch (error) {
+            updateLauncherStatus('服务器未运行，请运行: python test_demo.py', false);
+        }
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        if (sidebar.classList.contains('-translate-x-full')) {
+            // Open
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+            // Small delay to allow display:block to apply before opacity transition
+            setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+        } else {
+            // Close
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('opacity-0');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+        }
+    }
+
+    function switchMode(mode) {
+        currentMode = mode;
+        const aiBtn = document.getElementById('aiModeBtn');
+        const playgroundBtn = document.getElementById('playgroundModeBtn');
+        const aiSection = document.getElementById('aiModeSection');
+        const playgroundSection = document.getElementById('playgroundSection');
+
+        if (mode === 'ai') {
+            aiBtn.classList.add('bg-white', 'dark:bg-gray-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+            aiBtn.classList.remove('text-gray-500', 'dark:text-gray-400', 'hover:bg-gray-50');
+            
+            playgroundBtn.classList.remove('bg-white', 'dark:bg-gray-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+            playgroundBtn.classList.add('text-gray-500', 'dark:text-gray-400', 'hover:bg-gray-50');
+            
+            aiSection.classList.remove('hidden');
+            if(playgroundSection) playgroundSection.classList.add('hidden');
+        } else {
+            playgroundBtn.classList.add('bg-white', 'dark:bg-gray-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+            playgroundBtn.classList.remove('text-gray-500', 'dark:text-gray-400', 'hover:bg-gray-50');
+            
+            aiBtn.classList.remove('bg-white', 'dark:bg-gray-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+            aiBtn.classList.add('text-gray-500', 'dark:text-gray-400', 'hover:bg-gray-50');
+            
+            aiSection.classList.add('hidden');
+            if(playgroundSection) playgroundSection.classList.remove('hidden');
+        }
+    }
+
+    // Auto detect host on load
+    window.onload = function() {
+        loadConfig();
+        autoDetectHost();
+        
+        // 检查服务器状态
+        setTimeout(checkServerStatus, 500);
+        
+        // Mobile optimization: auto connect if config exists
+        setTimeout(function() {
+            const host = document.getElementById('serverHost').value.trim();
+            if (host) {
+                connect();
+            }
+        }, 1000);
+    };
+
+    function autoDetectHost() {
+        const hostInput = document.getElementById('serverHost');
+        const portInput = document.getElementById('serverPort');
+        const infoDiv = document.getElementById('autoDetectInfo');
+        
+        if (hostInput.value && hostInput.value.trim() !== '') return;
+        
+        const currentHost = window.location.hostname;
+        const currentPort = window.location.port;
+        
+        if (currentHost && currentHost !== 'localhost' && currentHost !== '127.0.0.1') {
+            hostInput.value = currentHost;
+            portInput.value = currentPort || DEFAULT_PORT;
+            infoDiv.textContent = '✓ 已自动检测主机地址';
+            infoDiv.classList.remove('hidden');
+        } else {
+            const savedHost = localStorage.getItem('websocket_host');
+            const savedPort = localStorage.getItem('websocket_port');
+            hostInput.value = savedHost || '';
+            portInput.value = savedPort || DEFAULT_PORT;
+        }
+    }
+
+    function saveConfig() {
+        const host = document.getElementById('serverHost').value.trim();
+        const port = document.getElementById('serverPort').value.trim();
+        const launcherPort = document.getElementById('launcherPort').value.trim();
+        
+        if (!host) {
+            alert('请输入服务器地址');
+            return;
+        }
+        
+        localStorage.setItem('websocket_host', host);
+        localStorage.setItem('websocket_port', port);
+        localStorage.setItem('launcher_port', launcherPort);
+        alert('配置已保存！');
+    }
+
+    function loadConfig() {
+        const savedHost = localStorage.getItem('websocket_host');
+        const savedPort = localStorage.getItem('websocket_port');
+        const savedLauncherPort = localStorage.getItem('launcher_port');
+        
+        if (savedHost) document.getElementById('serverHost').value = savedHost;
+        if (savedPort) document.getElementById('serverPort').value = savedPort;
+        
+        // 如果保存的launcher端口是旧的8080，自动更新为8081
+        if (savedLauncherPort && savedLauncherPort !== '8080') {
+            document.getElementById('launcherPort').value = savedLauncherPort;
+        } else {
+            // 使用新的默认端口8081
+            document.getElementById('launcherPort').value = '8081';
+            localStorage.setItem('launcher_port', '8081');
+        }
+    }
+
+    function updateStatus(status, type) {
+        const statusDiv = document.getElementById('status');
+        const aiStatusDiv = document.getElementById('aiConnectionStatus');
+        statusDiv.textContent = '状态: ' + status;
+        
+        // 重置样式
+        statusDiv.className = 'mb-6 p-4 rounded-xl text-center font-medium text-sm transition-colors duration-300';
+        
+        if (type === 'connected') {
+            statusDiv.classList.add('bg-green-50', 'text-green-700', 'dark:bg-green-900/20', 'dark:text-green-400');
+            document.getElementById('disconnectBtn').disabled = false;
+            document.getElementById('disconnectBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+            // 更新 AI 模式状态
+            if (aiStatusDiv) {
+                aiStatusDiv.className = 'mb-4 p-3 rounded-xl bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400 text-center font-medium text-sm transition-colors duration-300';
+                aiStatusDiv.innerHTML = '<span class="material-icons-round text-sm align-middle mr-1">link</span>已连接 - 可以开始生成';
+            }
+        } else if (type === 'connecting') {
+            statusDiv.classList.add('bg-yellow-50', 'text-yellow-700', 'dark:bg-yellow-900/20', 'dark:text-yellow-400');
+            if (aiStatusDiv) {
+                aiStatusDiv.className = 'mb-4 p-3 rounded-xl bg-yellow-50 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400 text-center font-medium text-sm transition-colors duration-300';
+                aiStatusDiv.innerHTML = '<span class="material-icons-round text-sm align-middle mr-1 animate-spin">sync</span>连接中...';
+            }
+        } else if (type === 'generating') {
+            statusDiv.classList.add('bg-blue-50', 'text-blue-700', 'dark:bg-blue-900/20', 'dark:text-blue-400', 'animate-pulse');
+            if (aiStatusDiv) {
+                aiStatusDiv.className = 'mb-4 p-3 rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400 text-center font-medium text-sm transition-colors duration-300 animate-pulse';
+                aiStatusDiv.innerHTML = '<span class="material-icons-round text-sm align-middle mr-1">auto_awesome</span>AI 正在生成场景...';
+            }
+        } else {
+            statusDiv.classList.add('bg-red-50', 'text-red-700', 'dark:bg-red-900/20', 'dark:text-red-400');
+            document.getElementById('disconnectBtn').disabled = true;
+            document.getElementById('disconnectBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            if (aiStatusDiv) {
+                aiStatusDiv.className = 'mb-4 p-3 rounded-xl bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400 text-center font-medium text-sm transition-colors duration-300';
+                aiStatusDiv.innerHTML = '<span class="material-icons-round text-sm align-middle mr-1">link_off</span>未连接服务器 - 请先在设置中连接';
+            }
+        }
+    }
+
+    function connect() {
+        if (ws) {
+            ws.close();
+        }
+        
+        const host = document.getElementById('serverHost').value.trim();
+        const port = document.getElementById('serverPort').value.trim() || DEFAULT_PORT;
+        
+        if (!host) {
+            alert('请输入服务器地址');
+            return;
+        }
+        
+        updateStatus('连接中...', 'connecting');
+        
+        try {
+            ws = new WebSocket(`ws://${host}:${port}`);
+            
+            ws.onopen = function() {
+                updateStatus('已连接', 'connected');
+                saveConfig(); 
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'generating') {
+                        isGenerating = true;
+                        updateStatus('生成中...', 'generating');
+                    } else if (data.type === 'completed') {
+                        isGenerating = false;
+                        updateStatus('已连接', 'connected');
+                    } else if (data.type === 'error') {
+                        isGenerating = false;
+                        updateStatus('错误: ' + data.message, 'error');
+                        alert('错误: ' + data.message);
+                    } else if (data.type === 'video_playing') {
+                        // 视频播放通知
+                        console.log('Video playing:', data.video);
+                    }
+                } catch (e) {
+                    console.log('Received non-JSON message:', event.data);
+                }
+            };
+            
+            ws.onclose = function() {
+                updateStatus('已断开', 'disconnected');
+                ws = null;
+                isGenerating = false;
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateStatus('连接错误', 'disconnected');
+                isGenerating = false;
+            };
+            
+        } catch (e) {
+            console.error('Connection exception:', e);
+            updateStatus('连接失败', 'disconnected');
+        }
+    }
+
+    function disconnect() {
+        if (ws) {
+            ws.close();
+        }
+    }
+
+    function sendMessage() {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            // 尝试自动连接
+            const host = document.getElementById('serverHost').value.trim();
+            if (host) {
+                connect();
+                // 等待连接后重试发送
+                setTimeout(() => {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        doSendMessage();
+                    } else {
+                        alert('连接失败，请检查服务器地址和端口');
+                        toggleSidebar();
+                    }
+                }, 1500);
+            } else {
+                alert('请先在设置中配置服务器地址');
+                toggleSidebar();
+            }
+            return;
+        }
+        doSendMessage();
+    }
+    
+    function doSendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input.value.trim();
+        
+        if (!message) {
+            alert('请输入场景描述');
+            return;
+        }
+        
+        ws.send(message);
+        input.value = '';
+        // 发送后更新状态
+        updateStatus('已发送，等待生成...', 'generating');
+    }
+    
+    // Function to be called from other parts of the UI (e.g. video cards)
+    window.playVideo = function(videoName) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            // Try to connect automatically if config exists
+            const host = document.getElementById('serverHost').value.trim();
+            if (host) {
+                connect();
+                // Wait for connection then send
+                setTimeout(() => {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        sendPlayVideoRequest(videoName);
+                        showVideoPlayStatus(videoName);
+                    } else {
+                        alert('请先连接服务器');
+                        toggleSidebar();
+                    }
+                }, 1000);
+            } else {
+                alert('请先连接服务器');
+                toggleSidebar();
+            }
+            return;
+        }
+        sendPlayVideoRequest(videoName);
+        showVideoPlayStatus(videoName);
+    };
+
+    function sendPlayVideoRequest(videoName) {
+        ws.send(JSON.stringify({
+            type: 'play_video',
+            video: videoName
+        }));
+    }
+
+    function showVideoPlayStatus(videoName) {
+        const statusDiv = document.getElementById('videoPlayStatus');
+        const statusText = document.getElementById('videoPlayStatusText');
+        if (statusDiv && statusText) {
+            // 提取视频名称（去掉扩展名）
+            const displayName = videoName.replace('.mp4', '');
+            statusText.textContent = '正在播放: ' + displayName;
+            statusDiv.classList.remove('hidden');
+            statusDiv.classList.add('text-green-500', 'dark:text-green-400');
+        }
+    }
+
+    function hideVideoPlayStatus() {
+        const statusDiv = document.getElementById('videoPlayStatus');
+        if (statusDiv) {
+            statusDiv.classList.add('hidden');
+        }
+    }
+</script>
+
+<div class="fixed top-0 w-full h-12 z-50 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md"></div>
+<header class="fixed top-0 w-full z-40 pt-12 pb-2 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm transition-colors duration-300">
+<div class="flex items-center justify-center px-4 h-12 relative">
+<button onclick="toggleSidebar()" class="absolute left-4 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 transition">
+<span class="material-icons-round text-2xl text-gray-600 dark:text-gray-300">history_toggle_off</span>
+</button>
+<span class="text-gray-900 dark:text-white font-bold text-lg">主页</span>
+</div>
+</header>
+<main class="pt-28 pb-24 px-4 animate-fade-in-up">
+    <!-- Mode Selection & Controls -->
+    <div class="max-w-4xl mx-auto mb-8">
+        <!-- Mode Toggle -->
+        <div class="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-xl mb-6 max-w-sm mx-auto shadow-inner">
+            <button id="playgroundModeBtn" onclick="switchMode('playground')" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-bold bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white transition-all duration-300 transform hover:scale-[1.02]">声景广场</button>
+            <button id="aiModeBtn" onclick="switchMode('ai')" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-300 hover:bg-gray-50 dark:hover:bg-gray-700/50">AI 生成</button>
+        </div>
+
+        <!-- AI Input Section (Hidden by default) -->
+        <div id="aiModeSection" class="hidden bg-card-light dark:bg-card-dark rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-800 transition-all duration-300">
+            <!-- 连接状态指示器 -->
+            <div id="aiConnectionStatus" class="mb-4 p-3 rounded-xl bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400 text-center font-medium text-sm transition-colors duration-300">
+                <span class="material-icons-round text-sm align-middle mr-1">link_off</span>
+                未连接服务器 - 请先在设置中连接
+            </div>
+            
+            <div class="flex items-center gap-3 mb-4">
+                <div class="p-2 bg-primary/10 rounded-full text-primary">
+                    <span class="material-icons-round text-xl">auto_awesome</span>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white">AI 场景生成</h3>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="relative">
+                    <textarea id="messageInput" rows="4" placeholder="描述你想要生成的场景氛围，例如：'雨夜的咖啡馆，爵士乐，温暖的灯光'..." 
+                        class="w-full px-5 py-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition resize-none text-base"
+                        onkeypress="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"></textarea>
+                    <div class="absolute bottom-3 right-3 text-xs text-gray-400">
+                        按 <kbd class="px-1 py-0.5 rounded bg-gray-200 dark:bg-gray-700 font-sans">Enter</kbd> 发送
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 pt-2">
+                    <button onclick="sendMessage()" id="sendBtn" class="flex-1 py-3 px-2 bg-gradient-to-r from-primary to-pink-600 hover:from-primary/90 hover:to-pink-600/90 text-white rounded-xl font-bold transition shadow-lg shadow-primary/25 flex items-center justify-center gap-2 transform active:scale-[0.98] whitespace-nowrap">
+                        <span class="material-icons-round">creation</span>
+                        生成场景
+                    </button>
+                    <button onclick="disconnect()" id="disconnectBtn" disabled class="flex-1 py-3 px-2 bg-gray-100 dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-xl font-bold transition border border-transparent hover:border-red-200 dark:hover:border-red-800 opacity-50 cursor-not-allowed flex items-center justify-center gap-2 whitespace-nowrap">
+                        <span class="material-icons-round">link_off</span>
+                        断开
+                    </button>
+                </div>
+            </div>
+
+            <!-- 预生成场景视频 -->
+            <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2 bg-purple-500/10 rounded-full text-purple-500">
+                        <span class="material-icons-round text-xl">movie</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">精选场景</h3>
+                    <span class="text-xs text-gray-400 dark:text-gray-500">点击播放</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- 园林微雨 -->
+                    <div onclick="playVideo('园林微雨.mp4')" class="group relative rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]">
+                        <div class="aspect-video bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center">
+                            <span class="material-icons-round text-white/80 text-4xl group-hover:scale-110 transition-transform">park</span>
+                        </div>
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <span class="material-icons-round text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">play_circle</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/60 to-transparent">
+                            <p class="text-white text-xs font-medium">🌧️ 园林微雨</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 夕阳海边 -->
+                    <div onclick="playVideo('夕阳海边.mp4')" class="group relative rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]">
+                        <div class="aspect-video bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center">
+                            <span class="material-icons-round text-white/80 text-4xl group-hover:scale-110 transition-transform">wb_twilight</span>
+                        </div>
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <span class="material-icons-round text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">play_circle</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/60 to-transparent">
+                            <p class="text-white text-xs font-medium">🌅 夕阳海边</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 意大利街巷 -->
+                    <div onclick="playVideo('意大利的街巷.mp4')" class="group relative rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]">
+                        <div class="aspect-video bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center">
+                            <span class="material-icons-round text-white/80 text-4xl group-hover:scale-110 transition-transform">location_city</span>
+                        </div>
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <span class="material-icons-round text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">play_circle</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/60 to-transparent">
+                            <p class="text-white text-xs font-medium">🇮🇹 意大利街巷</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 落日海边 -->
+                    <div onclick="playVideo('落日海边.mp4')" class="group relative rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-lg transition-all duration-300 transform hover:scale-[1.02]">
+                        <div class="aspect-video bg-gradient-to-br from-pink-400 to-purple-600 flex items-center justify-center">
+                            <span class="material-icons-round text-white/80 text-4xl group-hover:scale-110 transition-transform">beach_access</span>
+                        </div>
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <span class="material-icons-round text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity">play_circle</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/60 to-transparent">
+                            <p class="text-white text-xs font-medium">🌊 落日海边</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 播放状态提示 -->
+                <div id="videoPlayStatus" class="mt-3 text-center text-xs text-gray-400 dark:text-gray-500 hidden">
+                    <span class="material-icons-round text-sm align-middle animate-pulse">play_arrow</span>
+                    <span id="videoPlayStatusText">正在播放...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="playgroundSection" class="grid grid-cols-2 gap-3 transition-opacity duration-300">
+        <!-- 视频卡片将通过JavaScript动态加载 -->
+    </div>
+
+</main>
+<nav class="fixed bottom-0 w-full bg-white/95 dark:bg-card-dark/95 border-t border-gray-200 dark:border-gray-800 backdrop-blur-lg pb-safe pt-2 px-6 pb-6 z-50">
+<div class="flex justify-between items-center h-12">
+<button class="flex flex-col items-center justify-center space-y-1 w-12 group">
+<span class="material-icons-round text-2xl text-gray-900 dark:text-white transition group-hover:scale-110">home</span>
+<span class="text-[10px] font-medium text-gray-900 dark:text-white">首页</span>
+</button>
+<button onclick="window.location.href='community.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+<span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">explore</span>
+<span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">社区</span>
+</button>
+<button onclick="toggleUploadModal()" class="flex items-center justify-center w-12 h-9 bg-black rounded-lg shadow-lg shadow-black/30 active:scale-95 transition transform">
+            <span class="material-icons-round text-2xl text-white">add</span>
+        </button>
+<button onclick="window.location.href='window.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group relative">
+<span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">chat_bubble_outline</span>
+<span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">视窗</span>
+</button>
+<button onclick="window.location.href='profile.html'" class="flex flex-col items-center justify-center space-y-1 w-12 group">
+<span class="material-icons-round text-2xl text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white transition">person_outline</span>
+<span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white">我的</span>
+</button>
+</div>
+</nav>
+
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity opacity-0" onclick="toggleUploadModal()" id="uploadModalBackdrop"></div>
+    <div class="relative w-[90%] max-w-sm bg-card-light dark:bg-card-dark rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden transform transition-all scale-95 opacity-0" id="uploadModalContent">
+        <div class="flex flex-col p-6 gap-3">
+            <button onclick="selectAndUploadVideo()" class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">videocam</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传视频</span>
+            </button>
+            <button onclick="alert('图片上传暂未接入')" class="flex items-center group w-full text-left p-4 -mx-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-icons-round text-gray-900 dark:text-white text-xl mr-4 group-hover:scale-105 transition-transform">image</span>
+                <span class="font-medium text-gray-900 dark:text-white">上传图片</span>
+            </button>
+            <input id="uploadVideoInput" type="file" accept="video/*" class="hidden" />
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleUploadModal() {
+        const modal = document.getElementById('uploadModal');
+        const backdrop = document.getElementById('uploadModalBackdrop');
+        const content = document.getElementById('uploadModalContent');
+        
+        if (modal.classList.contains('hidden')) {
+            modal.classList.remove('hidden');
+            // Small delay to allow display:flex to apply
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        } else {
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    const STORAGE_KEYS = {
+        host: 'ss_user_api_host',
+        port: 'ss_user_api_port',
+        deviceId: 'ss_user_device_id',
+        token: 'ss_user_token'
+    };
+
+    function setStatus(text, kind) {
+        const statusDiv = document.getElementById('status');
+        statusDiv.textContent = '状态: ' + text;
+        statusDiv.className = 'mb-6 p-4 rounded-xl text-center font-medium text-sm transition-colors duration-300';
+        if (kind === 'ok') {
+            statusDiv.classList.add('bg-green-50', 'text-green-700', 'dark:bg-green-900/20', 'dark:text-green-400');
+        } else if (kind === 'loading') {
+            statusDiv.classList.add('bg-yellow-50', 'text-yellow-700', 'dark:bg-yellow-900/20', 'dark:text-yellow-400');
+        } else {
+            statusDiv.classList.add('bg-red-50', 'text-red-700', 'dark:bg-red-900/20', 'dark:text-red-400');
+        }
+    }
+
+    function apiBase() {
+        const host = (document.getElementById('serverHost').value || '').trim();
+        const port = (document.getElementById('launcherPort').value || '8080').trim();
+        if (!host) return '';
+        const scheme = window.location.protocol === 'https:' ? 'https' : 'http';
+        return `${scheme}://${host}:${port}`;
+    }
+
+    function deviceId() {
+        return (document.getElementById('serverPort').value || '').trim();
+    }
+
+    function token() {
+        const el = document.getElementById('userToken');
+        const v = ((el && el.value) ? el.value : '').trim();
+        return v || 'dev-user-token';
+    }
+
+    async function userRequest(path, init) {
+        const base = apiBase() || window.location.origin;
+        const t = token();
+        const res = await fetch(base + path, {
+            method: (init && init.method) || 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + t,
+                'X-User-Token': t
+            },
+            body: init && init.body ? init.body : undefined
+        });
+        if (!res.ok) {
+            const raw = await res.text().catch(() => '');
+            throw new Error(raw || ('HTTP ' + res.status));
+        }
+        return await res.json();
+    }
+
+    async function userUpload(path, formData) {
+        const base = apiBase() || window.location.origin;
+        const t = token();
+        const res = await fetch(base + path, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + t,
+                'X-User-Token': t
+            },
+            body: formData
+        });
+        if (!res.ok) {
+            const raw = await res.text().catch(() => '');
+            throw new Error(raw || ('HTTP ' + res.status));
+        }
+        return await res.json();
+    }
+
+    async function playResource(resId, title) {
+        const did = deviceId();
+        if (!did) {
+            toggleSidebar();
+            alert('请先在设置里填写设备ID并保存');
+            return;
+        }
+        setStatus('下发中…', 'loading');
+        await userRequest('/api/user/v1/control', {
+            method: 'POST',
+            body: JSON.stringify({
+                device_id: did,
+                action: 'play',
+                resource_id: resId,
+                loop: true,
+                playback_mode: 'download'
+            })
+        });
+        setStatus('已切换: ' + (title || ''), 'ok');
+        const statusDiv = document.getElementById('videoPlayStatus');
+        const statusText = document.getElementById('videoPlayStatusText');
+        if (statusDiv && statusText) {
+            statusText.textContent = (title || '已切换');
+            statusDiv.classList.remove('hidden');
+            setTimeout(() => statusDiv.classList.add('hidden'), 2000);
+        }
+    }
+
+    async function loadVideoCards() {
+        const playgroundSection = document.getElementById('playgroundSection');
+        if (!playgroundSection) return;
+        setStatus('加载资源…', 'loading');
+        playgroundSection.innerHTML = '';
+
+        const data = await userRequest('/api/user/v1/resources?page=1&size=100');
+        const list = Array.isArray(data.resources) ? data.resources : [];
+        if (list.length === 0) {
+            setStatus('资源为空（请先在中控上传）', 'error');
+            return;
+        }
+
+        for (const r of list) {
+            const card = document.createElement('div');
+            card.className = 'group bg-card-light dark:bg-card-dark rounded-xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 cursor-pointer';
+            card.innerHTML = `
+                <div class="relative aspect-[3/4] overflow-hidden bg-gray-200 dark:bg-gray-800">
+                    <img class="w-full h-full object-cover" alt="" loading="lazy" decoding="async">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
+                        <span class="material-icons-round text-white text-5xl drop-shadow-lg">play_circle</span>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-3">
+                        <h3 class="text-white text-sm font-bold drop-shadow-lg"></h3>
+                        <p class="text-white/80 text-xs mt-1 line-clamp-2"></p>
+                    </div>
+                </div>
+            `;
+            card.querySelector('h3').textContent = r.title || '未命名';
+            card.querySelector('p').textContent = r.description || r.filename || '';
+            card.onclick = () => playResource(r.id, r.title).catch(e => {
+                setStatus('下发失败', 'error');
+                alert('发送失败: ' + (e.message || e));
+            });
+            playgroundSection.appendChild(card);
+
+            (async () => {
+                try {
+                    const t = await userRequest('/api/user/v1/resources/' + encodeURIComponent(r.id) + '/thumbnail_url');
+                    if (t && t.url) {
+                        card.querySelector('img').src = t.url;
+                    }
+                } catch {}
+            })();
+        }
+
+        setStatus('就绪', 'ok');
+    }
+
+    function saveUserConfig() {
+        const host = (document.getElementById('serverHost').value || '').trim();
+        const port = (document.getElementById('launcherPort').value || '8080').trim();
+        const did = (document.getElementById('serverPort').value || '').trim();
+        if (!host) {
+            alert('请输入中控IP（或域名）');
+            return;
+        }
+        if (!did) {
+            alert('请输入设备ID');
+            return;
+        }
+        localStorage.setItem(STORAGE_KEYS.host, host);
+        localStorage.setItem(STORAGE_KEYS.port, port);
+        localStorage.setItem(STORAGE_KEYS.deviceId, did);
+        localStorage.setItem(STORAGE_KEYS.token, token());
+        toggleSidebar();
+        loadVideoCards().catch(() => {});
+    }
+
+    async function clearThumbCache() {
+        try {
+            setStatus('清空封面缓存…', 'loading');
+            await userRequest('/api/user/v1/thumbnails/clear', { method: 'POST', body: '{}' });
+            setStatus('已清空封面缓存', 'ok');
+            await loadVideoCards();
+        } catch (e) {
+            setStatus('清空失败', 'error');
+            alert('清空失败: ' + (e.message || e));
+        }
+    }
+
+    function selectAndUploadVideo() {
+        const did = deviceId();
+        const host = (document.getElementById('serverHost').value || '').trim();
+        if (!host || !did) {
+            toggleSidebar();
+            alert('请先在设置里填写中控与设备ID并保存');
+            return;
+        }
+        const input = document.getElementById('uploadVideoInput');
+        input.value = '';
+        input.onchange = async () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            try {
+                toggleUploadModal();
+                setStatus('上传中…', 'loading');
+                const name = (file.name || 'video').replace(/\.[^/.]+$/, '');
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('title', name);
+                fd.append('description', '');
+
+                const created = await userUpload('/api/user/v1/resources/upload', fd);
+                await loadVideoCards();
+                await playResource(created.id, created.title || name);
+                setStatus('已上传并播放', 'ok');
+            } catch (e) {
+                setStatus('上传失败', 'error');
+                alert('上传失败: ' + (e.message || e));
+            }
+        };
+        input.click();
+    }
+
+    window.saveUserConfig = saveUserConfig;
+    window.clearThumbCache = clearThumbCache;
+    window.selectAndUploadVideo = selectAndUploadVideo;
+
+    window.onload = function() {
+        const host = localStorage.getItem(STORAGE_KEYS.host);
+        const port = localStorage.getItem(STORAGE_KEYS.port);
+        const did = localStorage.getItem(STORAGE_KEYS.deviceId);
+        const tok = localStorage.getItem(STORAGE_KEYS.token);
+        if (host) document.getElementById('serverHost').value = host;
+        if (port) document.getElementById('launcherPort').value = port;
+        if (did) document.getElementById('serverPort').value = did;
+        if (tok) document.getElementById('userToken').value = tok;
+
+        loadVideoCards().catch((e) => {
+            setStatus('加载失败', 'error');
+            console.error(e);
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    };
+</script>
+</body></html>
