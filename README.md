@@ -56,3 +56,5 @@ python3 -m http.server 8080
 ---
 
 #Flux南客松S2
+##硬件demo
+<img width="343" height="446" alt="截屏2026-05-02 18 02 21" src="https://github.com/user-attachments/assets/caa91b9e-fb74-4326-a119-f8a6ab9dcb01" />
